@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.dsmp.economy.LocalStore;
+import dev.dsmp.economy.pvp.*;
 import dev.dsmp.economy.SidebarBalance;
 import dev.dsmp.economy.TrackerConfig;
 import dev.dsmp.economy.appearance.RenderTheme;
@@ -85,6 +86,7 @@ AuctionAction {
             dev.dsmp.economy.ui.AuctionItems.invalidate();
             this.saveLedger();
             dev.dsmp.economy.wallethistory.WalletHistoryService.close();
+            PvpSessions.close(System.currentTimeMillis());
             this.scope = null;
             AuctionService.close();
             AuctionHologram.clear();
@@ -94,6 +96,7 @@ AuctionAction {
             this.wallet.clear();
         });
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if(!overlay)PvpDeathMessage.read(message).ifPresent(result->PvpSessions.death(result.winner(),result.loser(),System.currentTimeMillis()));
             if (this.scope != null && this.dataWritable) {
                 boolean changed;
                 long now = System.currentTimeMillis();
@@ -131,6 +134,7 @@ AuctionAction {
         KeyMapping key = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.economy_tracker.edit", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, KeyMapping.Category.register((Identifier)Identifier.fromNamespaceAndPath((String)"economy_tracker", (String)"controls"))));
         KeyMapping nextView = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.economy_tracker.next_view", InputConstants.Type.KEYBOARD, InputConstants.KEY_P, key.getCategory()));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            PvpSessions.tick(System.currentTimeMillis());
             AuctionService.tick(System.currentTimeMillis());
             AuctionHologram.tick(Minecraft.getInstance());
             while (key.consumeClick()) {
@@ -153,7 +157,7 @@ AuctionAction {
                 if(this.scope!=null&&this.dataWritable)dev.dsmp.economy.wallethistory.WalletHistoryService.capture(this.ledger.balances(),System.currentTimeMillis());
             }
         });
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {dev.dsmp.economy.spotify.Spotify.close();this.saveLedger();dev.dsmp.economy.wallethistory.WalletHistoryService.close();});
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {dev.dsmp.economy.spotify.Spotify.close();PvpSessions.close(System.currentTimeMillis());this.saveLedger();dev.dsmp.economy.wallethistory.WalletHistoryService.close();});
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> root = ClientCommands.literal((String)"economy").executes(context -> {
                 Minecraft.getInstance().schedule(() -> Minecraft.getInstance().gui.setScreen((Screen)new DashboardScreen(this)));
@@ -313,6 +317,7 @@ AuctionAction {
     }
 
     private void openLedger(Minecraft client) {
+        PvpSessions.close(System.currentTimeMillis());
         dev.dsmp.economy.ui.AuctionItems.invalidate();
         if (this.scope != null) {
             this.saveLedger();
@@ -332,6 +337,7 @@ AuctionAction {
             return;
         }
         this.scope = server.ip.toLowerCase(Locale.ROOT) + "|" + String.valueOf(client.getUser().getProfileId());
+        PvpSessions.open(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("economy-tracker/pvp-sessions"),this.scope,System.currentTimeMillis());
         AuctionService.close();
         AuctionHologram.clear();
         LoanService.close();
