@@ -6,7 +6,7 @@ from prepare_mc26 import prepare
 ROOT=Path(__file__).resolve().parents[1];CACHE=prepare();BUILD=ROOT/'build/mc26';BUILD.mkdir(parents=True,exist_ok=True)
 BASE=ROOT/'downloads/economy-tracker-0.11.0-mc1.21.11.jar'
 assert hashlib.sha256(BASE.read_bytes()).hexdigest()=='c97b77a6ef9711caeb5faf9e5fa857f63935cadf249f892ebb9e755dc02a6f6c'
-VERSION='0.23.1'
+VERSION='0.23.2'
 jdk=os.environ.get('ECONOMY_JAVA25') or os.environ.get('JAVA_HOME')
 prepared=ROOT.parent/'.tools/economy-jdk25-path.txt'
 if not jdk and prepared.exists():jdk=prepared.read_text().strip()
@@ -54,7 +54,8 @@ with zipfile.ZipFile(output) as archive:
         assert not name.startswith(('net/','org/','com/','tools/','dev/dsmp/economy/probe/')),name
         if name.endswith('.class'):
             data=archive.read(name);assert b'net/minecraft/class_' not in data,name
-            assert b'sendCommand' not in data and b'sendChat' not in data,name
+            assert b'sendChat' not in data and b'sendUnattendedCommand' not in data,name
+            if name!='dev/dsmp/economy/payguard/PayGuard.class':assert b'sendCommand' not in data,name
 # Exercise the packaged deliverable; shared business/data classes remain byte-for-byte identical.
 actual_cp=os.pathsep.join([str(tests),str(output),classpath.replace(str(BASE)+os.pathsep,'')])
 subprocess.run([java,'-jar',str(junit),'execute','--class-path',actual_cp,'--scan-classpath',str(tests),'--fail-if-no-tests','--details','summary','--reports-dir',str(BUILD/'packaged-test-results')],check=True)

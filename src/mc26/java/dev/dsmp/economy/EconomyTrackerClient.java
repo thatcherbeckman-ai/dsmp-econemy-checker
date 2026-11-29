@@ -74,6 +74,7 @@ AuctionAction {
     public String status = "Configure server message patterns, or record manually";
 
     public void onInitializeClient() {
+        dev.dsmp.economy.payguard.PayGuard.initialize();
         dev.dsmp.economy.privacy.TrackingControls.initialize();
         this.reloadConfig();
         dev.dsmp.economy.spotify.Spotify.initialize();
