@@ -6,13 +6,12 @@ import dev.dsmp.economy.commands.LoanAction;
 import dev.dsmp.economy.loans.LoanService;
 import dev.dsmp.economy.core.Money;
 import dev.dsmp.economy.wallethistory.*;
-import dev.dsmp.economy.pvp.*;
 
 import java.util.*;
 
 /** Responsive settings dashboard: read-only overview, explicit HUD controls and loan tools. */
 public final class DashboardScreen extends WindowedScreen {
-    private static final String[] NAV={"Overview","HUD modules","Appearance","Text boxes","HUD layout","Loans","Tracking","Settings","Auctions","Inventory themes","Player background","Design tools","Spotify","Shaders","PvP sessions"};
+    private static final String[] NAV={"Overview","HUD modules","Appearance","Text boxes","HUD layout","Loans","Tracking","Settings","Auctions","Inventory themes","Player background","Design tools","Spotify","Shaders"};
     private static final int WHITE=0xFFE7EAF3,MUTED=0xFF8993AC,GREEN=0xFF63D9A0,RED=0xFFE57885;
     private record LoanRow(String name,String value,boolean heading){}
     private final EconomyTrackerClient mod;
@@ -21,12 +20,12 @@ public final class DashboardScreen extends WindowedScreen {
     private WindowedScreen panel;private boolean panelDrag;
     public WindowedScreen activePanel(){return panel;}
     private PanelViewport panelView(){var d=layout();return PanelViewport.of(d.left(),d.bodyTop(),d.contentWidth(),height-d.bodyTop()-28);}
-    public void openPanel(WindowedScreen child){notice=child instanceof PvpSessionsScreen?"PvP actions save immediately. Closing this page keeps its records.":"Save applies this page. Switching sections discards its unsaved draft.";panel=child;clearFocus();var v=panelView();child.attach(this,v.contentWidth(),v.contentHeight());rebuildWidgets();}
-    public void closePanel(){panel=null;panelDrag=false;if(java.util.Set.of(2,3,4,8,9,11,12,13,14).contains(page))page=0;rebuildWidgets();}
+    public void openPanel(WindowedScreen child){notice="Save applies this page. Switching sections discards its unsaved draft.";panel=child;clearFocus();var v=panelView();child.attach(this,v.contentWidth(),v.contentHeight());rebuildWidgets();}
+    public void closePanel(){panel=null;panelDrag=false;if(java.util.Set.of(2,3,4,8,9,11,12,13).contains(page))page=0;rebuildWidgets();}
     private void discardPanel(){for(int i=0;panel!=null&&i<12;i++){var prior=panel;var cancel=prior.children().stream().filter(e->e instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().equals("Cancel")).map(e->(net.minecraft.client.gui.components.Button)e).findFirst();if(cancel.isPresent())cancel.get().onPress(new net.minecraft.client.input.MouseButtonInfo(0,0));else{panel=null;break;}if(panel==prior){panel=null;break;}}panelDrag=false;}
     private BalanceWindow balanceWindow;private long balanceWindowSecond=-1;
     private record OverviewLayout(int bannerHeight,int rangeTop,int rangeHeight,int cardsTop,int cardHeight,int cardGap){}
-    private OverviewLayout overviewLayout(MenuLayout.Dashboard d){int banner=height<340?36:height<480?58:76,range=d.bodyTop()+banner+28+(height<340?6:8),rh=height<340?16:20;return new OverviewLayout(banner,range,rh,range+rh+18,height<340?30:height<480?42:48,height<340?6:8);}
+    private OverviewLayout overviewLayout(MenuLayout.Dashboard d){int banner=height<340?36:height<480?58:76,range=d.bodyTop()+banner+(height<340?6:8),rh=height<340?16:20;return new OverviewLayout(banner,range,rh,range+rh+18,height<340?30:height<480?42:48,height<340?6:8);}
     public int balanceDays(){return balanceDays;}
     private BalanceWindow balanceWindow(){long now=System.currentTimeMillis();if(balanceWindow==null||balanceWindowSecond!=now/1000){balanceWindow=BalanceWindow.of(WalletHistoryService.points(mod.ledger),balanceDays,now);balanceWindowSecond=now/1000;}return balanceWindow;}
     private String notice="Changes apply live. Save or Cancel when finished.",nameDraft="",amountDraft="";
@@ -38,7 +37,6 @@ public final class DashboardScreen extends WindowedScreen {
         name=null;amount=null;var d=layout();
         if(panel!=null){var v=panelView();if(panel.width!=v.contentWidth()||panel.height!=v.contentHeight())panel.attach(this,v.contentWidth(),v.contentHeight());}
         if(panel==null&&page==0){var o=overviewLayout(d);int bw=Math.min(58,(d.contentWidth()-18)/4);for(int i=0;i<BalanceWindow.DAYS.size();i++){int days=BalanceWindow.DAYS.get(i);button(d.left()+i*(bw+6),o.rangeTop(),bw,o.rangeHeight(),days+"D",days==balanceDays,()->change(()->{balanceDays=days;balanceWindow=null;}));}}
-        if(panel==null&&page==0){var o=overviewLayout(d);int y=o.rangeTop()-27;boolean running=PvpSessions.journal().active().isPresent();var control=new SettingsButton(width-190,y,86,20,running?"Stop & save":"Start PvP",running,mod.config.menuAccent,()->change(()->notice=running?PvpSessions.stop(System.currentTimeMillis()):PvpSessions.start("",System.currentTimeMillis())));control.active=PvpSessions.ready();addRenderableWidget(control);button(width-98,y,82,20,"Session log",false,()->navigate(14));}
         for(int i=0;i<NAV.length;i++){int target=i;addRenderableWidget(new SettingsButton(4,d.navY(i),d.sidebar()-20,d.navHeight(),NAV[i],page==i,mod.config.menuAccent,()->navigate(target)).navigation());}
         var menu=MenuLayout.of(width,height);button(menu.doneX(),menu.actionY(),menu.actionWidth(),menu.buttonHeight(),"Save",true,this::onClose);button(menu.cancelX(),menu.actionY(),menu.actionWidth(),menu.buttonHeight(),"Cancel",false,this::cancel);
         if(panel==null&&page==1){int[] ids={5,2,0,1,4,3};for(int i=0;i<ids.length;i++){int id=ids[i],y=d.controlY(i);if(dev.dsmp.economy.privacy.TrackingControls.current().blocksModule(id)){var hidden=new SettingsButton(width-110,y,94,d.controlHeight(),"Hidden",true,mod.config.menuAccent,()->{});hidden.active=false;addRenderableWidget(hidden);}else toggle(d,y,settings.visible(id),v->settings.visible(id,v));}}
@@ -52,7 +50,7 @@ public final class DashboardScreen extends WindowedScreen {
     private void button(int x,int y,int w,int h,String label,boolean active,Runnable action){addRenderableWidget(new SettingsButton(x,y,w,h,label,active,mod.config.menuAccent,action));}
     private void toggle(MenuLayout.Dashboard d,int y,boolean value,java.util.function.Consumer<Boolean> set){button(width-108,y,40,d.controlHeight(),"ON",value,()->change(()->set.accept(true)));button(width-58,y,40,d.controlHeight(),"OFF",!value,()->change(()->set.accept(false)));}
     private void change(Runnable action){action.run();rebuildWidgets();}
-    private void navigate(int target){if(target==page&&panel!=null&&java.util.Set.of(2,3,4,8,9,11,12,13,14).contains(target))return;int previous=page;commitDraft();discardPanel();page=target;if(target!=previous)tabTransition(target-previous);WindowedScreen child=switch(target){case 2->new AppearanceScreen(mod,this);case 3->new TextBoxesScreen(mod,this);case 4->new TrackerScreen(mod);case 8->new AuctionScreen(mod,this);case 9->new InventoryThemesScreen(mod,this);case 11->new DesignToolsScreen(mod,this);case 12->new SpotifyScreen(mod,this);case 13->new ShaderSettingsScreen(mod,this);case 14->new PvpSessionsScreen(mod,this);default->null;};notice=target==5?"Cancel reverts settings, not saved loans.":"Changes apply live. Save or Cancel when finished.";if(child!=null)openPanel(child);else rebuildWidgets();}
+    private void navigate(int target){if(target==page&&panel!=null&&java.util.Set.of(2,3,4,8,9,11,12,13).contains(target))return;int previous=page;commitDraft();discardPanel();page=target;if(target!=previous)tabTransition(target-previous);WindowedScreen child=switch(target){case 2->new AppearanceScreen(mod,this);case 3->new TextBoxesScreen(mod,this);case 4->new TrackerScreen(mod);case 8->new AuctionScreen(mod,this);case 9->new InventoryThemesScreen(mod,this);case 11->new DesignToolsScreen(mod,this);case 12->new SpotifyScreen(mod,this);case 13->new ShaderSettingsScreen(mod,this);default->null;};notice=target==5?"Cancel reverts settings, not saved loans.":"Changes apply live. Save or Cancel when finished.";if(child!=null)openPanel(child);else rebuildWidgets();}
     private void commitDraft(){if(name!=null){nameDraft=name.getValue();amountDraft=amount.getValue();}}
     private void initLoans(MenuLayout.Dashboard d){
         int gap=d.gap(),h=d.controlHeight(),half=(d.contentWidth()-gap)/2,y=d.bodyTop();
@@ -109,8 +107,6 @@ public final class DashboardScreen extends WindowedScreen {
     }
     private void overview(net.minecraft.client.gui.GuiGraphicsExtractor g,MenuLayout.Dashboard d){
         var o=overviewLayout(d);WelcomeBanner.draw(g,d.left(),d.bodyTop(),d.contentWidth(),o.bannerHeight(),mod.config.menuAccent);int cardsTop=o.cardsTop();
-        String session=PvpSessions.journal().active().map(s->"PvP · "+PvpJournal.duration(s.elapsed(System.currentTimeMillis()))+" · "+s.fights().size()+" fights").orElse("PvP sessions · manual Start / Stop");
-        FestiveUi.textFit(g,session,d.left(),o.rangeTop()-20,d.contentWidth()-184,MUTED,.68f,false);
         var period=balanceWindow();String change=period.change().isPresent()?Money.format(period.change().getAsLong(),true):"--";
         String detail=period.points().isEmpty()?"No readings":period.change().isEmpty()?"Need two readings":period.complete()?"Saved readings":"Partial history";
         if(WalletHistoryService.error()!=null)detail="History file unavailable";
@@ -160,6 +156,5 @@ public final class DashboardScreen extends WindowedScreen {
     }
     @Override public void onClose(){if(panel!=null){panel.onClose();return;}commitDraft();if(mod.saveConfig())MenuNavigation.open(null);else notice="Could not save. Retry Save or use Cancel.";}
     private void cancel(){discardPanel();mod.config=settings.cancel();MenuNavigation.open(null);}
-    @Override public void tick(){super.tick();if(panel instanceof PvpSessionsScreen)panel.tick();}
     @Override public boolean isPauseScreen(){return false;}
 }
