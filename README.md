@@ -1,5 +1,15 @@
 # thatchacats econemy checker — Fabric 26.3 and 1.21.11
 
+Version **0.23.1** builds on **0.23.0** with **O → Players**, a searchable, scrollable view of saved non-redeemable Minecraft currency results. The reverted 0.24.0 PvP session feature is not included.
+
+- Players are numbered **1 onward**, ordered by **their** net from most gained to most lost. Positive values mean that player is ahead; negative values mean they are down. Ties use player names, and even/reset players remain visible.
+- Use the mouse wheel or **Previous / Next** to browse. The name search ignores case and matches part of a name. Filtering keeps each player's original overall rank. **Clear** restores the full list.
+- Click any player for their **Chart** or **Saved results**. **All players** returns to the same query and list position. The chart ends at the saved displayed total, respects player-total resets, and follows recorded-result order with a smooth line.
+- Existing saves retain all player totals but only the latest **500 detailed results overall**. The table's **Saved entries** count is the detail still available for each player, not a lifetime count. **Opening carry** is the displayed total minus those retained changes, including earlier activity and any player reset. The chart does not reconstruct missing individual results. A player with no retained detail shows their total and a clear no-history message.
+- The page reads the current account/server's existing ledger and honors **Tracking controls → Player results**. Browsing, search, charts and navigation do not change saved results or send commands. The existing record format and payment/balance reading are unchanged.
+
+[Players list preview](downloads/preview-0.23.1-players.png) · [Player chart preview](downloads/preview-0.23.1-player-chart.png) — native Minecraft captures using offline sample data.
+
 Version **0.23.0** refreshes the menu with **brighter colors, a mouse-following mini character, and menu transparency controls**. The default **Aurora** palette uses blue/lavender backgrounds, mint edges and colorful highlights. The little character appears at the screen’s bottom-right, beside the menu rather than over its buttons.
 
 Open **O → Settings → Backgrounds → Display**:
@@ -222,7 +232,7 @@ All existing tracking/configuration paths and features remain compatible. The Mi
 
 | Minecraft | JAR | Java | Fabric Loader |
 | --- | --- | --- | --- |
-| **26.3** | [0.23.0 download](downloads/economy-tracker-0.23.0-mc26.3.jar) | **25** | **0.20.1+** |
+| **26.3** | [0.23.1 download](downloads/economy-tracker-0.23.1-mc26.3.jar) | **25** | **0.20.1+** |
 | **1.21.11** | [0.11.0 download](downloads/economy-tracker-0.11.0-mc1.21.11.jar) | 21 | 0.18.4+ |
 
 Install **Fabric API for the same Minecraft version**. The 26.3 build was compiled against Fabric API **0.166.2+26.3**. Replace the old Economy Tracker JAR; keep one build installed. Minecraft's official release name is **26.3**, not `1.26.3`.
@@ -423,3 +433,5 @@ The 0.21.2 suite passes **233 tests** against sources and the packaged JAR. Plac
 The 0.22.0 suite passes **240 tests** against compiled sources and the packaged JAR. Iris contract checks cover zero optional class loading when absent, unavailable/broken API handling, configuration versus actual rendering state, public interface calls on private implementations, explicit on/off and same-state behavior, parent identity, factory failures and bounded safe version labels. The focused native check passes **25 layout/return cases** across four sizes and three text scales, including missing-Iris disabling, render-thread toggle calls, full-screen selector, repeated Done/Esc restoration to the same page, immediate-change Cancel semantics and unchanged recorded data. The broader native suite also passes **169 layouts across all 14 sidebar sections**, retaining nested navigation, themes, typing/cancellation, presentation return and data preservation. The native selector is a test double; no actual Iris shader rendering is claimed.
 
 The 0.23.0 suite passes **247 tests** against sources and the packaged JAR. New appearance tests cover legacy/default preferences, independent copies and round trips, validation, monotone alpha/RGB preservation, avatar screen/menu bounds, bounded pointer angles and fixed-facing mode, distinct brighter palette pixels and exact solid-color preservation. The focused native suite passes **36 display layouts** at four sizes and three text scales, real own-skin PIP extraction, independent avatar snapshots/pose/lighting, live toggles/size, palette and transparency preview, Save/reload/Cancel, six palette texture uploads, high-contrast display and inventory/data independence. The broader native suite also passes **169 layouts across all 14 sidebar sections**, retaining navigation, nested editors, scene previews and existing input/save behavior. Checks use a disposable offline profile.
+
+The 0.23.1 suite passes **255 tests** against compiled sources and the packaged JAR. Player-history checks cover stable global rankings and ties, zero/reset players, case-insensitive name search, record order under clock rollback, partial retained histories and opening carries, large-value arithmetic, immutable read-only snapshots and scroll bounds. Native checks pass **40 focused player layouts/actions** at four sizes and three text scales, exercising actual pointer/text/wheel input, both list endpoints, filtered ranks, charts and result lists, preserved queries, no-match/Clear states, pagination, privacy and unchanged ledger data. The wider native suite passes **181 layouts across all 15 sidebar sections**, retaining nested editors, theme previews, input/save/cancel and presentation return. All checks use a disposable offline profile with synthetic in-game results. Existing ledger, payment/balance and client integration classes remain byte-identical to 0.23.0.
