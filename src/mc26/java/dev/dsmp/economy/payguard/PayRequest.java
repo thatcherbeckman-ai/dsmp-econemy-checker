@@ -10,7 +10,7 @@ public record PayRequest(String command,String recipient,BigDecimal amount) {
     public static final BigDecimal LIMIT=new BigDecimal("1000000000");
     private static final Pattern NUMBER=Pattern.compile("[+]?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][+-]?[0-9]{1,3})?");
     public PayRequest { if(command==null||recipient==null||amount==null||amount.signum()<=0)throw new IllegalArgumentException("Invalid payment request."); }
-    public boolean requiresConfirmation(){return amount.compareTo(LIMIT)>0;}
+    public boolean requiresConfirmation(){return amount.compareTo(LIMIT)>=0;}
     public static Optional<PayRequest> parse(String raw){
         if(raw==null)return Optional.empty();String command=raw.strip();if(command.startsWith("/"))command=command.substring(1);String[] parts=command.split("\\s+");
         String verb=parts.length==0?"":parts[0].toLowerCase(Locale.ROOT);if(!verb.equals("pay")&&!verb.matches("[a-z0-9_.-]+:pay"))return Optional.empty();if(parts.length<3)return Optional.empty();
@@ -24,5 +24,10 @@ public record PayRequest(String command,String recipient,BigDecimal amount) {
     }
     private static IllegalArgumentException invalid(){return new IllegalArgumentException("Payment blocked: use an explicit positive amount, such as 1000, 1M or 1.5B.");}
     public String shortAmount(){String[] units={"T","B","M","K"};int[] powers={12,9,6,3};for(int i=0;i<units.length;i++){var unit=BigDecimal.TEN.pow(powers[i]);if(amount.compareTo(unit)>=0)return "$"+amount.divide(unit,2,RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()+units[i];}return "$"+amount.toPlainString();}
-    public String fullAmount(){var format=new DecimalFormat("#,##0.############",DecimalFormatSymbols.getInstance(Locale.US));return "$"+format.format(amount);}
+    public BigDecimal tax(){return PaymentTax.fee(amount);}
+    public BigDecimal total(){return amount.add(tax());}
+    public String fullAmount(){return format(amount);}
+    public String fullTax(){return format(tax());}
+    public String fullTotal(){return format(total());}
+    private static String format(BigDecimal value){var format=new DecimalFormat("#,##0.############",DecimalFormatSymbols.getInstance(Locale.US));return "$"+format.format(value);}
 }

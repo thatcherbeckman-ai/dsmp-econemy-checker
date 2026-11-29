@@ -103,8 +103,9 @@ AuctionAction {
                 if (!overlay) {
                     PaymentDetector.Detection payment = this.payments.receiveDetailed(message.getString(), this.ledger, now, (long)this.config.paymentSettlementSeconds * 1000L, localName, dev.dsmp.economy.privacy.TrackingControls.current().recordsBets(this.config.autoDetectPayments));
                     changed |= payment.betChanged();
-                    if (this.config.scoreboardBalance && payment.walletDelta() != null) {
-                        changed |= this.wallet.payment(payment.walletDelta(), this.ledger, now);
+                    Long walletDelta=dev.dsmp.economy.payguard.PaymentTax.walletDelta(message.getString(),payment.walletDelta());
+                    if (this.config.scoreboardBalance && walletDelta != null) {
+                        changed |= this.wallet.payment(walletDelta, this.ledger, now);
                     }
                     if (!payment.suppressesCustom() && this.config.trackingEnabled) {
                         this.accept(message.getString());
