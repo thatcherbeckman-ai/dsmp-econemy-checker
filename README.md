@@ -1,5 +1,9 @@
 # thatchacats econemy checker — Fabric 26.3 and 1.21.11
 
+Version **0.23.5** changes the payment-confirmation lock to **one full second**. The compact panel, large recipient name, downward Confirm animation, 1B threshold, 2% fee display and Cancel/Esc behavior are retained. Confirm becomes clickable after one second; waiting does not submit a payment.
+
+[One-second review preview](downloads/preview-0.23.5-one-second.png) — offline sample capture; no real payment was sent.
+
 Version **0.23.4** makes the payment confirmation **much smaller**, gives the recipient a larger full-width name, and changes the lock to **two seconds**. Confirm slides smoothly downward during the countdown, then settles beside Cancel before becoming clickable. Reduced-motion mode keeps it stationary while retaining the same two-second lock. The card is capped at 360 × 254 GUI pixels (about 59% less area than the previous default popup), scales down for smaller screens, and retains the recipient, transfer, full amount, 2% tax and total cost. Countdown completion still never submits a payment automatically.
 
 [Compact review](downloads/preview-0.23.4-payment-start.png) · [Confirm sliding down](downloads/preview-0.23.4-payment-slide.png) · [Ready after two seconds](downloads/preview-0.23.4-payment-ready.png) — offline sample captures; no real payment was sent.
@@ -252,7 +256,7 @@ All existing tracking/configuration paths and features remain compatible. The Mi
 
 | Minecraft | JAR | Java | Fabric Loader |
 | --- | --- | --- | --- |
-| **26.3** | [0.23.4 download](downloads/economy-tracker-0.23.4-mc26.3.jar) | **25** | **0.20.1+** |
+| **26.3** | [0.23.5 download](downloads/economy-tracker-0.23.5-mc26.3.jar) | **25** | **0.20.1+** |
 | **1.21.11** | [0.11.0 download](downloads/economy-tracker-0.11.0-mc1.21.11.jar) | 21 | 0.18.4+ |
 
 Install **Fabric API for the same Minecraft version**. The 26.3 build was compiled against Fabric API **0.166.2+26.3**. Replace the old Economy Tracker JAR; keep one build installed. Minecraft's official release name is **26.3**, not `1.26.3`.
@@ -461,3 +465,5 @@ The 0.23.2 suite passes **268 tests** against compiled sources and the packaged 
 The 0.23.3 suite passes **274 tests** against sources and the packaged JAR. Boundary tests cover exactly 1B in decimal, comma, scientific and suffix forms, plus values just below and above it. Fee tests cover exact 2% math and currency rounding, small/outgoing/incoming receipts, explicit zero/minimum/server fees without double charging, overflow handling and ordinary balance updates with recording disabled. Native verification passes **12 payment-modal layouts** at four sizes and three text scales, showing the 1B/20M/1.02B breakdown, inclusive threshold event rejection, below-threshold pass-through, countdown/resize, explicit one-shot confirmation and cancellation. No real server payment was made. Existing payment recognition, stored-result logic, one-shot approval and transport classes are byte-identical to 0.23.2; the only wallet integration change applies the fee-aware balance delta.
 
 The 0.23.4 suite passes **274 tests** against sources and the packaged JAR, including the updated exact two-second boundary, delayed review opening, replacement and one-shot release checks. Native verification passes **12 payment-modal layouts** at four sizes and three text scales, checking the smaller footprint, tax/total display, downward movement at the halfway point, final position before activation, reduced-motion behavior, resize/timer preservation, no automatic submission and cancellation/repeated-click handling. No real server payment was sent. Payment parsing, taxes, wallet integration, server transport and existing menus remain byte-identical to 0.23.3; only the payment-modal layout and approval wait change.
+
+The 0.23.5 suite passes **274 tests** against sources and the packaged JAR with the exact one-second boundary and delayed-review checks updated. Native verification passes **12 payment-modal layouts** at four sizes and three text scales, including the half-second slide, activation only after one full second, reduced motion, resize, no automatic send and cancellation/repeated-click handling. No real server payment was sent. Only the approval-wait classes change from 0.23.4; panel rendering, fees, wallet logic, transport and other features remain byte-identical.

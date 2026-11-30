@@ -4,7 +4,7 @@ import java.util.Optional;
 
 /** A request-specific, connection-bound, one-shot approval using a monotonic clock. */
 public final class PaymentGate {
-    public static final long WAIT_NANOS=2_000_000_000L;
+    public static final long WAIT_NANOS=1_000_000_000L;
     public record Pending(PayRequest request,Object context,long openedAt) {
         public long elapsed(long now){return Math.max(0,now-openedAt);}
         public int secondsRemaining(long now){return (int)Math.max(0,(WAIT_NANOS-Math.min(WAIT_NANOS,elapsed(now))+999_999_999L)/1_000_000_000L);}
