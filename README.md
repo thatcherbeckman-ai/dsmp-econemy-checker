@@ -1,5 +1,16 @@
 # thatchacats econemy checker — Fabric 26.3 and 1.21.11
 
+Version **0.23.6** adds **O → Moderator log**, a standalone local moderator stopwatch and notes archive.
+
+- **START SESSION** records your current Minecraft username and start time. The elapsed timer keeps running while you close the page or play normally. There is no time limit or automatic timer stop.
+- Write notes and press **Save note** during a session. **STOP SESSION** stops and saves the timer, end time and the latest note draft when the running session is selected. You can also open a past session and edit its note.
+- Browse all saved sessions with the mouse wheel or **Previous / Next**, then **Open** a row to see its username, duration, start/end times and note. Start/Stop and saved notes persist immediately; menu Cancel closes the page and discards only unapplied note drafts.
+- The stopwatch uses a monotonic clock, so changing the computer's clock does not change elapsed time. Dates use your client clock. Disconnecting or closing Minecraft stops and saves the session. After an unexpected exit, an interrupted session is closed at its last saved checkpoint (normally saved every 30 seconds), excluding offline time.
+- Logs are kept in `config/economy-tracker/moderator-log/`, separated by multiplayer server and account. Join the server to start or review its archive. The archive holds up to **1,000 sessions**, notes of **512 characters**, and a **2 MiB** file. Capacity or unreadable-file errors preserve the existing archive; back it up before starting a separate archive.
+- This page records **time and notes only**. It has no payment listeners, transaction counts, financial totals or result tracking, and does not send server commands. The existing payment confirmation and other menus are retained.
+
+[Moderator timer and notes](downloads/preview-0.23.6-moderator-running.png) · [Saved moderator session](downloads/preview-0.23.6-moderator-saved.png) — offline sample notes in a disposable profile.
+
 Version **0.23.5** changes the payment-confirmation lock to **one full second**. The compact panel, large recipient name, downward Confirm animation, 1B threshold, 2% fee display and Cancel/Esc behavior are retained. Confirm becomes clickable after one second; waiting does not submit a payment.
 
 [One-second review preview](downloads/preview-0.23.5-one-second.png) — offline sample capture; no real payment was sent.
@@ -256,7 +267,7 @@ All existing tracking/configuration paths and features remain compatible. The Mi
 
 | Minecraft | JAR | Java | Fabric Loader |
 | --- | --- | --- | --- |
-| **26.3** | [0.23.5 download](downloads/economy-tracker-0.23.5-mc26.3.jar) | **25** | **0.20.1+** |
+| **26.3** | [0.23.6 download](downloads/economy-tracker-0.23.6-mc26.3.jar) | **25** | **0.20.1+** |
 | **1.21.11** | [0.11.0 download](downloads/economy-tracker-0.11.0-mc1.21.11.jar) | 21 | 0.18.4+ |
 
 Install **Fabric API for the same Minecraft version**. The 26.3 build was compiled against Fabric API **0.166.2+26.3**. Replace the old Economy Tracker JAR; keep one build installed. Minecraft's official release name is **26.3**, not `1.26.3`.
@@ -467,3 +478,5 @@ The 0.23.3 suite passes **274 tests** against sources and the packaged JAR. Boun
 The 0.23.4 suite passes **274 tests** against sources and the packaged JAR, including the updated exact two-second boundary, delayed review opening, replacement and one-shot release checks. Native verification passes **12 payment-modal layouts** at four sizes and three text scales, checking the smaller footprint, tax/total display, downward movement at the halfway point, final position before activation, reduced-motion behavior, resize/timer preservation, no automatic submission and cancellation/repeated-click handling. No real server payment was sent. Payment parsing, taxes, wallet integration, server transport and existing menus remain byte-identical to 0.23.3; only the payment-modal layout and approval wait change.
 
 The 0.23.5 suite passes **274 tests** against sources and the packaged JAR with the exact one-second boundary and delayed-review checks updated. Native verification passes **12 payment-modal layouts** at four sizes and three text scales, including the half-second slide, activation only after one full second, reduced motion, resize, no automatic send and cancellation/repeated-click handling. No real server payment was sent. Only the approval-wait classes change from 0.23.4; panel rendering, fees, wallet logic, transport and other features remain byte-identical.
+
+The 0.23.6 suite passes **286 tests** against sources and the packaged JAR. Moderator checks cover manual Start/Stop, immutable independent histories and notes, monotonic timing through wall-clock changes, no automatic timeout, latest-note saving on Stop, disconnect and interrupted-session recovery, checkpoint persistence, account/server file isolation, failed-save retry and corrupt/oversize/symlink preservation, validation and archive capacity. Native verification passes **12 moderator layouts** at four sizes and three text scales, exercising real sidebar/pointer/text/wheel routing, the logged-in username, timer continuity when leaving the page, saved notes and Stop drafts, checkpoint cursor/focus, scroll endpoints, archive editing/reload and disconnect/account isolation. The broader native suite passes **193 layouts across all 16 sidebar sections**. Existing transaction records remain unchanged; new moderator classes contain no payment/ledger/transport references. Tests use a disposable offline profile with sample moderation notes.

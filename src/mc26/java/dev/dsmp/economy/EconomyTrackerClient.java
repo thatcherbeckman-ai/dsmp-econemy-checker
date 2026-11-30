@@ -75,6 +75,7 @@ AuctionAction {
 
     public void onInitializeClient() {
         dev.dsmp.economy.payguard.PayGuard.initialize();
+        dev.dsmp.economy.moderation.ModeratorSessions.initialize();
         dev.dsmp.economy.privacy.TrackingControls.initialize();
         this.reloadConfig();
         dev.dsmp.economy.spotify.Spotify.initialize();

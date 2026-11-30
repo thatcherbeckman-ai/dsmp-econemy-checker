@@ -1,0 +1,46 @@
+package dev.dsmp.economy.probe;
+import dev.dsmp.economy.*;
+import dev.dsmp.economy.ui.*;
+import dev.dsmp.economy.moderation.*;
+import dev.dsmp.economy.design.*;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.input.*;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.nio.file.*;
+import java.util.*;
+
+/** Offline standalone moderator stopwatch/history checks. No game transactions or server commands. */
+public final class ModeratorProbe implements ClientModInitializer {
+ private EconomyTrackerClient mod;private DashboardScreen host;private int ticks,step,checks;private long deadline;private Path folder;private String ledger,activeId;private AccessOptions access;
+ private Path game(){return Path.of(System.getProperty("user.dir"));}
+ private static void check(boolean ok,String reason){if(!ok)throw new AssertionError(reason);}
+ private ModeratorService service(){return ModeratorSessions.current();}
+ private ModeratorLogScreen page(){return (ModeratorLogScreen)MenuNavigation.active();}
+ private float slide(WindowedScreen screen)throws Exception{var m=WindowedScreen.class.getDeclaredMethod("tabOffset");m.setAccessible(true);return (float)m.invoke(screen);}
+ private Button find(String text,boolean nav){var screen=nav?host:MenuNavigation.active();return screen.children().stream().filter(e->e instanceof Button b&&b.getMessage().getString().equals(text)).map(e->(Button)e).findFirst().orElseThrow(()->new AssertionError("Missing "+text));}
+ private void click(String text)throws Exception{var button=find(text,false);check(button.active,"Disabled "+text);clickWidget(page(),button);}
+ private void nav(String text)throws Exception{clickWidget(host,find(text,true));}
+ private void clickWidget(Screen screen,AbstractWidget widget)throws Exception{double x=widget.getX()+widget.getWidth()/2d,y=widget.getY()+widget.getHeight()/2d;var d=MenuLayout.Dashboard.of(host.width,host.height);if(screen!=host){var p=PanelViewport.of(d.left(),d.bodyTop(),d.contentWidth(),host.height-d.bodyTop()-28);x=p.x(x+slide((WindowedScreen)screen))+slide(host);y=p.y(y);}else if(x>=d.left()&&y>=d.bodyTop())x+=slide(host);var w=host.menuWindow();var event=new MouseButtonEvent(w.screenX(x),w.screenY(y),new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));check(host.mouseClicked(event,false),"Pointer missed "+widget.getMessage().getString());host.mouseReleased(event);}
+ private EditBox field(){return page().children().stream().filter(e->e instanceof EditBox).map(e->(EditBox)e).findFirst().orElseThrow();}
+ private void type(String value)throws Exception{var field=field();clickWidget(page(),field);field.moveCursorToEnd(false);for(char c:value.toCharArray())check(host.charTyped(new CharacterEvent(c)),"Note typing not routed");}
+ private void wheel(int amount)throws Exception{var d=MenuLayout.Dashboard.of(host.width,host.height);var p=PanelViewport.of(d.left(),d.bodyTop(),d.contentWidth(),host.height-d.bodyTop()-28);var w=host.menuWindow();check(host.mouseScrolled(w.screenX(p.x(100)+slide(host)),w.screenY(p.y(180)),0,amount),"Moderator wheel not routed");}
+ private void inspect(){check(Minecraft.getInstance().gui.screen()==host,"Moderator page replaced dashboard");var d=MenuLayout.Dashboard.of(host.width,host.height);for(int i=0;i<16;i++)check(d.navY(i)+d.navHeight()<host.height-34,"Sidebar overlaps account");for(var child:page().children())if(child instanceof AbstractWidget w&&w.visible){check(w.getX()>=0&&w.getY()>=0&&w.getRight()<=page().width&&w.getBottom()<=page().height,"Moderator control outside panel");if(w instanceof SettingsButton b)check(b.fullLabelFits(),"Clipped "+w.getMessage().getString());}checks++;}
+ public void onInitializeClient(){
+  ScreenEvents.AFTER_INIT.register((client,screen,w,h)->{if(screen instanceof DashboardScreen)ScreenEvents.afterExtract(screen).register((s,g,mx,my,delta)->g.text(client.font,"OFFLINE MODERATOR LOG TEST - SAMPLE NOTES",8,client.getWindow().getGuiScaledHeight()-10,0xFFFFFFFF));});
+  ClientLifecycleEvents.CLIENT_STARTED.register(client->{try{mod=new EconomyTrackerClient();DesignManager.initialize(mod);access=DesignAccess.current();ledger=DesignLook.JSON.toJson(mod.ledger.snapshot());folder=Files.createTempDirectory(game(),"moderator-probe-");ModeratorSessions.open(folder,"offline|moderator");for(int i=0;i<18;i++){check(service().start("ArchiveMod","Sample moderation note "+i).saved(),"Could not seed moderator archive");check(service().stop().saved(),"Could not stop seed");}host=new DashboardScreen(mod);client.gui.setScreen(host);deadline=System.currentTimeMillis()+150000;}catch(Exception ex){throw new RuntimeException(ex);}});
+  ClientTickEvents.END_CLIENT_TICK.register(client->{if(mod==null||++ticks%15!=0||client.gui.overlay()!=null)return;try{if(System.currentTimeMillis()>deadline)throw new AssertionError("Moderator smoke timeout at "+step);run(client);}catch(Throwable ex){ex.printStackTrace();try{Files.writeString(game().resolve("probe-result.txt"),"FAIL "+ex);}catch(Exception ignored){}mod=null;client.stop();}});
+ }
+ private void run(Minecraft client)throws Exception{
+  switch(step){
+   case 0->{if(client.gui.screen()!=host){client.gui.setScreen(host);return;}for(int percent:new int[]{100,115,130}){var options=new AccessOptions();options.textScale=percent;options.reducedMotion=true;DesignAccess.install(options);for(int[] size:new int[][]{{320,240},{480,360},{960,700},{1280,720}}){host.init(size[0],size[1]);nav("Moderator log");inspect();}}DesignAccess.install(access);host.init(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());nav("Moderator log");click("START SESSION");check(service().log().active().isPresent(),"Start failed");var active=service().log().active().orElseThrow();activeId=active.id();check(active.moderator().equals(client.getUser().getName()),"Wrong moderator account");check(field().getValue().isEmpty(),"New session copied archived notes");type("Reviewed spawn chat.");click("Save note");check(service().log().active().orElseThrow().note().equals("Reviewed spawn chat."),"Note save failed");click("Done");check(service().log().active().orElseThrow().id().equals(activeId),"Closing menu stopped timer");nav("Moderator log");step++;}
+   case 1->{Screenshot.grab(client,false);check(service().elapsed(service().log().active().orElseThrow())>0,"Stopwatch did not advance");type(" Report resolved.");int cursor=field().getCursorPosition();service().saveNote(activeId,"Reviewed spawn chat.");host.tick();check(field().isFocused()&&field().getCursorPosition()==cursor&&field().getValue().endsWith("Report resolved."),"Checkpoint lost note draft/focus");click("STOP SESSION");check(service().log().active().isEmpty(),"Stop failed");var stopped=service().log().sessions().getFirst();check(stopped.note().equals("Reviewed spawn chat. Report resolved."),"Stop did not save latest note");check(stopped.endedAt()>=stopped.startedAt()&&stopped.elapsedMillis()>0,"Missing session time");check(service().log().sessions().size()==19,"Wrong moderator archive count");step++;}
+   case 2->{Screenshot.grab(client,false);for(int i=0;i<50;i++)wheel(-1);check(!find("Next",false).active&&find("Previous",false).active,"Cannot reach archive bottom");for(int i=0;i<50;i++)wheel(1);check(!find("Previous",false).active,"Scroll did not clamp at top");click("Next");click("Open");type(" Archive audited.");click("Save note");click("Done");ModeratorSessions.close();ModeratorSessions.open(folder,"offline|moderator");check(service().log().sessions().size()==19&&service().log().active().isEmpty(),"Reload lost/still-running sessions");check(service().log().sessions().stream().anyMatch(s->s.note().endsWith("Archive audited.")),"Archived note edit lost");nav("Moderator log");step++;}
+   case 3->{Screenshot.grab(client,false);click("START SESSION");ModeratorSessions.close();ModeratorSessions.open(folder,"offline|moderator");check(service().log().sessions().getFirst().state()==ModeratorLog.State.DISCONNECTED,"Disconnect did not save stop state");ModeratorSessions.close();ModeratorSessions.open(folder,"offline|other-account");host.tick();check(service().log().sessions().isEmpty()&&field().getValue().isEmpty(),"Moderator records leaked between scopes");check(ledger.equals(DesignLook.JSON.toJson(mod.ledger.snapshot())),"Moderator log changed existing records");click("Cancel");check(client.gui.screen()==host&&host.activePanel()==null,"Cancel lost dashboard");DesignAccess.install(access);ModeratorSessions.close();Files.writeString(game().resolve("probe-result.txt"),"PASS "+checks+" moderator layouts at four sizes and three text scales; 16-section sidebar, right-panel pointer/text input, manual Start/Stop, actual account name, advancing timer, menu-return continuity, saved notes and Stop draft, checkpoint focus/cursor, archive scroll endpoints/edit/reload, disconnect/account isolation and unchanged existing records. Standalone offline moderator time/notes only.");mod=null;client.stop();}
+  }
+ }
+}
