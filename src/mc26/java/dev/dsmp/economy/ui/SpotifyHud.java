@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class SpotifyHud {
     private SpotifyHud(){}
     public static void draw(GuiGraphicsExtractor g,int width,int height){
+        LyricsHud.draw(g,width,height);
         var service=Spotify.service();var options=service.options();if(!options.enabled())return;
         var track=service.track();if(options.hideIdle()&&(track==null||!track.playing()))return;
         var bounds=SpotifyPlacement.bounds(options,width,height);

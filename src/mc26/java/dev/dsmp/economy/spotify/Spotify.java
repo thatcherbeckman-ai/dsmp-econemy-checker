@@ -7,5 +7,5 @@ public final class Spotify {
     private Spotify(){}
     public static void initialize(){if(service==null)service=new SpotifyService(FabricLoader.getInstance().getConfigDir().resolve("economy-tracker/spotify.json"));}
     public static SpotifyService service(){if(service==null)initialize();return service;}
-    public static void close(){if(service!=null)service.close();}
+    public static void close(){dev.dsmp.economy.lyrics.SpotifyLyrics.close();if(service!=null)service.close();}
 }

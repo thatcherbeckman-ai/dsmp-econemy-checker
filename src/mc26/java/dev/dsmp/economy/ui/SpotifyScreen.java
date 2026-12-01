@@ -19,7 +19,7 @@ public final class SpotifyScreen extends WindowedScreen {
     private void options(boolean enabled,boolean hideIdle,int position,int scale,int palette){var old=draft;draft=draft.appearance(enabled,hideIdle,scale,palette);if(old.freePosition()&&old.scale()!=draft.scale()){int w=minecraft.getWindow().getGuiScaledWidth(),h=minecraft.getWindow().getGuiScaledHeight();var b=SpotifyPlacement.bounds(old,w,h);draft=SpotifyPlacement.atPixels(draft,b.x(),b.y(),w,h);}}
     @Override protected void initMenu(){
         var m=MenuLayout.of(width,height);addRenderableWidget(new SettingsButton(m.doneX(),m.actionY(),m.actionWidth(),m.buttonHeight(),"Done",true,mod.config.menuAccent,this::onClose));addRenderableWidget(new SettingsButton(m.cancelX(),m.actionY(),m.actionWidth(),m.buttonHeight(),"Cancel",false,mod.config.menuAccent,()->MenuNavigation.open(parent)));
-        button(m,0,0,3,"Desktop app",page==0,()->change(()->page=0));button(m,0,1,3,"Account (advanced)",page==1,()->change(()->page=1));button(m,0,2,3,"Overlay",page==2,()->change(()->page=2));
+        button(m,0,0,4,"Desktop app",page==0,()->change(()->page=0));button(m,0,1,4,"Account (advanced)",page==1,()->change(()->page=1));button(m,0,2,4,"Overlay",page==2,()->change(()->page=2));button(m,0,3,4,"Lyrics",false,()->MenuNavigation.open(new LyricsScreen(mod,this)));
         if(page==0){
             button(m,2,0,2,"Use desktop app",true,this::startDesktop);
             button(m,2,1,2,"Stop Spotify reader",false,this::stopDesktop);
