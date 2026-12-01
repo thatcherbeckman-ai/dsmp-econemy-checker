@@ -1,5 +1,16 @@
 # thatchacats econemy checker — Fabric 26.3 and 1.21.11
 
+Version **0.23.7** adds **categories for moderator notes** in **O → Moderator log**.
+
+- Type a category such as **Chat reports**, **Support** or **Patrol**, then **START SESSION**. Blank categories become **General**.
+- Edit **Category** and **Notes** for the selected session, then press **Save entry**. **STOP SESSION** saves both drafts when the running session is selected.
+- **Filter categories** matches part of a category name and ignores case. Scroll or use Previous/Next within those matches; **Clear filter** restores all sessions. Category labels also appear on archive rows.
+- Existing moderator notes load under **General** with their text, identity and timestamps retained. New saves use archive format version 2; old format version 1 remains readable.
+
+This remains a standalone **moderator time-and-notes log** with manually assigned labels.
+
+[Moderator categories](downloads/preview-0.23.7-moderator-categories.png) · [Category filtering](downloads/preview-0.23.7-category-filter.png) — offline sample moderation notes.
+
 Version **0.23.6** adds **O → Moderator log**, a standalone local moderator stopwatch and notes archive.
 
 - **START SESSION** records your current Minecraft username and start time. The elapsed timer keeps running while you close the page or play normally. There is no time limit or automatic timer stop.
@@ -267,7 +278,7 @@ All existing tracking/configuration paths and features remain compatible. The Mi
 
 | Minecraft | JAR | Java | Fabric Loader |
 | --- | --- | --- | --- |
-| **26.3** | [0.23.6 download](downloads/economy-tracker-0.23.6-mc26.3.jar) | **25** | **0.20.1+** |
+| **26.3** | [0.23.7 download](downloads/economy-tracker-0.23.7-mc26.3.jar) | **25** | **0.20.1+** |
 | **1.21.11** | [0.11.0 download](downloads/economy-tracker-0.11.0-mc1.21.11.jar) | 21 | 0.18.4+ |
 
 Install **Fabric API for the same Minecraft version**. The 26.3 build was compiled against Fabric API **0.166.2+26.3**. Replace the old Economy Tracker JAR; keep one build installed. Minecraft's official release name is **26.3**, not `1.26.3`.
@@ -480,3 +491,5 @@ The 0.23.4 suite passes **274 tests** against sources and the packaged JAR, incl
 The 0.23.5 suite passes **274 tests** against sources and the packaged JAR with the exact one-second boundary and delayed-review checks updated. Native verification passes **12 payment-modal layouts** at four sizes and three text scales, including the half-second slide, activation only after one full second, reduced motion, resize, no automatic send and cancellation/repeated-click handling. No real server payment was sent. Only the approval-wait classes change from 0.23.4; panel rendering, fees, wallet logic, transport and other features remain byte-identical.
 
 The 0.23.6 suite passes **286 tests** against sources and the packaged JAR. Moderator checks cover manual Start/Stop, immutable independent histories and notes, monotonic timing through wall-clock changes, no automatic timeout, latest-note saving on Stop, disconnect and interrupted-session recovery, checkpoint persistence, account/server file isolation, failed-save retry and corrupt/oversize/symlink preservation, validation and archive capacity. Native verification passes **12 moderator layouts** at four sizes and three text scales, exercising real sidebar/pointer/text/wheel routing, the logged-in username, timer continuity when leaving the page, saved notes and Stop drafts, checkpoint cursor/focus, scroll endpoints, archive editing/reload and disconnect/account isolation. The broader native suite passes **193 layouts across all 16 sidebar sections**. Existing transaction records remain unchanged; new moderator classes contain no payment/ledger/transport references. Tests use a disposable offline profile with sample moderation notes.
+
+The 0.23.7 suite passes **292 tests** against sources and the packaged JAR. New checks cover category defaults/normalization/validation, case-insensitive substring filters, immutable results, category retention through note edits/checkpoints/Stop/recovery, legacy v1 loading without rewriting its original file, v2 save/reload, invalid-category atomicity and reassignment without changing timing. Native verification passes **12 moderator layouts** at four sizes and three text scales, including actual category/note/filter typing, filter focus, filtered scroll endpoints, reassignment out of the selected filter, no-match/Clear states, category drafts saved on Stop, editing/reload and account isolation. The new category data stays within the independent moderator archive; existing financial and confirmation classes are byte-identical to 0.23.6. All native checks use offline sample moderation notes.
