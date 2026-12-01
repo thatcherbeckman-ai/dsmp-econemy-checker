@@ -1,5 +1,13 @@
 # thatchacats econemy checker — Fabric 26.3 and 1.21.11
 
+Version **0.23.8** adds **balance-history hover details** in **O → Overview**.
+
+- Select **1D**, **7D**, **28D** or **365D**, then move your mouse across the **Balance history** plot. A marker snaps to the nearest saved reading and shows its full balance, date and local time.
+- Tooltips use actual saved readings, including cents. They do not invent balances between readings. An opening reading older than the selected range is labeled and keeps its original timestamp.
+- The tooltip stays inside the menu, supports enlarged text and clears when you leave the graph or switch sections. Single-reading and empty histories are handled too.
+
+[Balance hover preview](downloads/preview-0.23.8-balance-hover.png) — offline sample wallet readings.
+
 Version **0.23.7** adds **categories for moderator notes** in **O → Moderator log**.
 
 - Type a category such as **Chat reports**, **Support** or **Patrol**, then **START SESSION**. Blank categories become **General**.
@@ -278,7 +286,7 @@ All existing tracking/configuration paths and features remain compatible. The Mi
 
 | Minecraft | JAR | Java | Fabric Loader |
 | --- | --- | --- | --- |
-| **26.3** | [0.23.7 download](downloads/economy-tracker-0.23.7-mc26.3.jar) | **25** | **0.20.1+** |
+| **26.3** | [0.23.8 download](downloads/economy-tracker-0.23.8-mc26.3.jar) | **25** | **0.20.1+** |
 | **1.21.11** | [0.11.0 download](downloads/economy-tracker-0.11.0-mc1.21.11.jar) | 21 | 0.18.4+ |
 
 Install **Fabric API for the same Minecraft version**. The 26.3 build was compiled against Fabric API **0.166.2+26.3**. Replace the old Economy Tracker JAR; keep one build installed. Minecraft's official release name is **26.3**, not `1.26.3`.
@@ -493,3 +501,5 @@ The 0.23.5 suite passes **274 tests** against sources and the packaged JAR with 
 The 0.23.6 suite passes **286 tests** against sources and the packaged JAR. Moderator checks cover manual Start/Stop, immutable independent histories and notes, monotonic timing through wall-clock changes, no automatic timeout, latest-note saving on Stop, disconnect and interrupted-session recovery, checkpoint persistence, account/server file isolation, failed-save retry and corrupt/oversize/symlink preservation, validation and archive capacity. Native verification passes **12 moderator layouts** at four sizes and three text scales, exercising real sidebar/pointer/text/wheel routing, the logged-in username, timer continuity when leaving the page, saved notes and Stop drafts, checkpoint cursor/focus, scroll endpoints, archive editing/reload and disconnect/account isolation. The broader native suite passes **193 layouts across all 16 sidebar sections**. Existing transaction records remain unchanged; new moderator classes contain no payment/ledger/transport references. Tests use a disposable offline profile with sample moderation notes.
 
 The 0.23.7 suite passes **292 tests** against sources and the packaged JAR. New checks cover category defaults/normalization/validation, case-insensitive substring filters, immutable results, category retention through note edits/checkpoints/Stop/recovery, legacy v1 loading without rewriting its original file, v2 save/reload, invalid-category atomicity and reassignment without changing timing. Native verification passes **12 moderator layouts** at four sizes and three text scales, including actual category/note/filter typing, filter focus, filtered scroll endpoints, reassignment out of the selected filter, no-match/Clear states, category drafts saved on Stop, editing/reload and account isolation. The new category data stays within the independent moderator archive; existing financial and confirmation classes are byte-identical to 0.23.6. All native checks use offline sample moderation notes.
+
+The 0.23.8 suite passes **298 tests** against sources and the packaged JAR. Hover checks cover nearest actual readings, latest-on-tie selection, exact long currency values, all four ranges, original opening timestamps, empty/single/flat histories, invalid/outside pointers and tooltip edge bounds. Native Minecraft verification passes **99 own-wallet hover checks**, covering all four ranges at four viewport sizes and three text scales, actual scaled mouse routing, complete saved amounts/timestamps, bounded tooltips, opening readings, singleton/empty charts, cleared hover on navigation and unchanged wallet records. The native profile uses synthetic own-wallet readings. Wallet capture/storage, payment transport/confirmation and existing financial logic are byte-identical to 0.23.7; only the Overview rendering and new read-only hover helper change.

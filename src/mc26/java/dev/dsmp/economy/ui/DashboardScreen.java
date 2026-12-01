@@ -8,6 +8,9 @@ import dev.dsmp.economy.core.Money;
 import dev.dsmp.economy.wallethistory.*;
 
 import java.util.*;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 /** Responsive settings dashboard: read-only overview, explicit HUD controls and loan tools. */
 public final class DashboardScreen extends WindowedScreen {
@@ -24,6 +27,11 @@ public final class DashboardScreen extends WindowedScreen {
     public void closePanel(){panel=null;panelDrag=false;if(java.util.Set.of(2,3,4,8,9,11,12,13,14,15).contains(page))page=0;rebuildWidgets();}
     private void discardPanel(){for(int i=0;panel!=null&&i<12;i++){var prior=panel;var cancel=prior.children().stream().filter(e->e instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().equals("Cancel")).map(e->(net.minecraft.client.gui.components.Button)e).findFirst();if(cancel.isPresent())cancel.get().onPress(new net.minecraft.client.input.MouseButtonInfo(0,0));else{panel=null;break;}if(panel==prior){panel=null;break;}}panelDrag=false;}
     private BalanceWindow balanceWindow;private long balanceWindowSecond=-1;
+    private static final DateTimeFormatter BALANCE_TIME=DateTimeFormatter.ofPattern("MMM d, uuuu · HH:mm:ss z");
+    private BalanceHover.Plot balancePlot;private BalanceHover.Selection balanceHover;private BalanceHover.Box balanceHoverBox;
+    public BalanceHover.Plot balancePlot(){return balancePlot;}
+    public BalanceHover.Selection balanceHover(){return balanceHover;}
+    public BalanceHover.Box balanceHoverBox(){return balanceHoverBox;}
     private record OverviewLayout(int bannerHeight,int rangeTop,int rangeHeight,int cardsTop,int cardHeight,int cardGap){}
     private OverviewLayout overviewLayout(MenuLayout.Dashboard d){int banner=height<340?36:height<480?58:76,range=d.bodyTop()+banner+(height<340?6:8),rh=height<340?16:20;return new OverviewLayout(banner,range,rh,range+rh+18,height<340?30:height<480?42:48,height<340?6:8);}
     public int balanceDays(){return balanceDays;}
@@ -65,14 +73,16 @@ public final class DashboardScreen extends WindowedScreen {
     private List<LoanRow> loanRows(){var data=LoanService.readOnlySnapshot();var rows=new ArrayList<LoanRow>();for(var loan:data.loans())rows.add(new LoanRow(loan.player(),Money.format(loan.cents(),false),false));if(!data.noLoans().isEmpty()){rows.add(new LoanRow("NO LOAN LIST","",true));for(String player:data.noLoans())rows.add(new LoanRow(player,"NO LOAN",false));}return rows;}
     private int loanPages(MenuLayout.Dashboard d){return Math.max(1,(loanRows().size()+d.loanRows()-1)/d.loanRows());}
     @Override protected void drawMenu(net.minecraft.client.gui.GuiGraphicsExtractor g,int mx,int my,float delta){
+        balancePlot=null;balanceHover=null;balanceHoverBox=null;
         var d=layout();FestiveUi.background(g,width,height,mod.config,page!=10);g.fill(0,0,d.sidebar(),height,FestiveUi.sidebarColor());g.fill(d.sidebar()-1,0,d.sidebar(),height,0x70583A38);
         MenuChrome.brand(g,d.sidebar());MenuChrome.account(g,d.sidebar(),height);
         String heading=page==0?"Overview":NAV[page];int headingRoom=MenuLayout.of(width,height).doneX()-d.left()-10;FestiveUi.text(g,heading,d.left(),18,WHITE,Math.min(1.05f,headingRoom/(float)Math.max(1,MenuText.width(heading,true))),true);
         String subtitle=switch(page){case 0->"Live overview and HUD controls";case 1->"Choose the HUD modules shown in game";case 5->"Loan edits save immediately";case 6->"Tracking on "+mod.config.serverAddress;case 7->"Menu theme and shared HUD defaults";case 10->"Start fills the screen. Press Esc to return here.";default->"";};
         FestiveUi.textFit(g,subtitle,d.left(),height>=480?48:42,d.contentWidth(),MUTED,.72f,false);
         float slide=tabOffset();g.enableScissor(d.left()-4,d.bodyTop()-2,width-4,height-25);g.pose().pushMatrix();g.pose().translate(slide,0);
-        try{if(panel!=null){var v=panelView();g.pose().pushMatrix();g.pose().translate(v.left(),v.top());g.pose().scale(v.scale());try{panel.renderPanel(g,(int)v.localX(mx-slide),(int)v.localY(my),delta);}finally{g.pose().popMatrix();}}else if(page==0)overview(g,d);else if(panel==null&&page==1)modules(g,d);else if(panel==null&&page==5)loans(g,d);else if(panel==null&&page==6)tracking(g,d);else if(panel==null&&page==7)preferences(g,d);else if(panel==null&&page==10)playerBackground(g,d);
+        try{if(panel!=null){var v=panelView();g.pose().pushMatrix();g.pose().translate(v.left(),v.top());g.pose().scale(v.scale());try{panel.renderPanel(g,(int)v.localX(mx-slide),(int)v.localY(my),delta);}finally{g.pose().popMatrix();}}else if(page==0)overview(g,d,mx-slide,my);else if(panel==null&&page==1)modules(g,d);else if(panel==null&&page==5)loans(g,d);else if(panel==null&&page==6)tracking(g,d);else if(panel==null&&page==7)preferences(g,d);else if(panel==null&&page==10)playerBackground(g,d);
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&isBody(widget))widget.extractRenderState(g,(int)(mx-slide),my,delta);
+            if(balanceHover!=null)balanceTooltip(g,d,(int)(mx-slide),my,slide);
         }finally{g.pose().popMatrix();g.disableScissor();}
         FestiveUi.surface(g,d.left()-4,height-24,width-d.left()-6,20,0xDD1B1318);FestiveUi.textFit(g,notice,d.left(),height-16,d.contentWidth(),MUTED,.68f,false);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&!isBody(widget))widget.extractRenderState(g,mx,my,delta);
@@ -105,7 +115,7 @@ public final class DashboardScreen extends WindowedScreen {
         if(rows.isEmpty())FestiveUi.text(g,"No loan records yet",d.left()+10,d.loanTop()+26,MUTED,.75f,false);
         FestiveUi.text(g,"Page "+(loanPage+1)+" / "+loanPages(d),d.left()+132,height-44,MUTED,.75f,false);
     }
-    private void overview(net.minecraft.client.gui.GuiGraphicsExtractor g,MenuLayout.Dashboard d){
+    private void overview(net.minecraft.client.gui.GuiGraphicsExtractor g,MenuLayout.Dashboard d,double mx,double my){
         var o=overviewLayout(d);WelcomeBanner.draw(g,d.left(),d.bodyTop(),d.contentWidth(),o.bannerHeight(),mod.config.menuAccent);int cardsTop=o.cardsTop();
         var period=balanceWindow();String change=period.change().isPresent()?Money.format(period.change().getAsLong(),true):"--";
         String detail=period.points().isEmpty()?"No readings":period.change().isEmpty()?"Need two readings":period.complete()?"Saved readings":"Partial history";
@@ -121,13 +131,13 @@ public final class DashboardScreen extends WindowedScreen {
         int graphTop=cardsTop+((4+columns-1)/columns)*(ch+o.cardGap());
         if(d.contentWidth()>=450){
             int feedWidth=Math.min(280,d.contentWidth()/3),sectionHeight=Math.min(Math.max(0,height-graphTop-30),Math.min(280,Math.max(54,(height-graphTop-40)/2)));
-            if(controls.betRecordingOff||controls.playerResultsHidden)graph(g,d.left(),graphTop,d.contentWidth(),sectionHeight);else{feed(g,d.left(),graphTop,feedWidth,sectionHeight);graph(g,d.left()+feedWidth+8,graphTop,d.contentWidth()-feedWidth-8,sectionHeight);}
+            if(controls.betRecordingOff||controls.playerResultsHidden)graph(g,d.left(),graphTop,d.contentWidth(),sectionHeight,mx,my);else{feed(g,d.left(),graphTop,feedWidth,sectionHeight);graph(g,d.left()+feedWidth+8,graphTop,d.contentWidth()-feedWidth-8,sectionHeight,mx,my);}
             int boardTop=graphTop+sectionHeight+10,boardHeight=Math.min(160,height-boardTop-28);
             if(boardHeight>=50&&!controls.playerResultsHidden){var players=mod.ledger.playerNets();int bw=(d.contentWidth()-8)/2;board(g,d.left(),boardTop,bw,boardHeight,"TOP WINNERS",players.stream().filter(v->v.cents()>0).limit(5).toList(),GREEN);board(g,d.left()+bw+8,boardTop,bw,boardHeight,"TOP LOSERS",players.stream().filter(v->v.cents()<0).sorted(java.util.Comparator.comparingLong(dev.dsmp.economy.core.Ledger.PlayerNet::cents)).limit(5).toList(),RED);}
             return;
         }
         int graphHeight=Math.min(164,height-graphTop-30);
-        if(graphHeight>=36)graph(g,d.left(),graphTop,d.contentWidth(),graphHeight);
+        if(graphHeight>=36)graph(g,d.left(),graphTop,d.contentWidth(),graphHeight,mx,my);
         int feedTop=graphTop+graphHeight+10,feedHeight=height-feedTop-28;
         if(feedHeight>=42&&!controls.betRecordingOff&&!controls.playerResultsHidden){FestiveUi.panel(g,d.left(),feedTop,d.contentWidth(),feedHeight,0x564578);FestiveUi.text(g,"RECENT BETS",d.left()+7,feedTop+7,MUTED,.7f,true);int count=Math.max(0,(feedHeight-25)/16);var bets=mod.ledger.recentBets();for(int i=0;i<Math.min(count,bets.size());i++){var bet=bets.get(i);int y=feedTop+23+i*16;FestiveUi.textFit(g,bet.player(),d.left()+8,y,d.contentWidth()-90,WHITE,.8f,false);FestiveUi.text(g,Money.format(-bet.playerDelta(),true),width-90,y,bet.playerDelta()>0?RED:GREEN,.8f,true);}if(bets.isEmpty())FestiveUi.text(g,"No recorded bets yet",d.left()+8,feedTop+23,MUTED,.75f,false);}
     }
@@ -142,17 +152,36 @@ public final class DashboardScreen extends WindowedScreen {
         for(int i=0;i<count;i++){var p=players.get(i);FestiveUi.textFit(g,(i+1)+"  "+p.player(),x+7,y+25+i*18,w-100,WHITE,.8f,false);FestiveUi.text(g,Money.format(p.cents(),true),x+w-80,y+25+i*18,color,.8f,true);}
         if(players.isEmpty())FestiveUi.text(g,"No results yet",x+7,y+26,MUTED,.75f,false);
     }
-    private void graph(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int w,int h){
+    private void graph(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int w,int h,double mx,double my){
         if(h<36)return;
         var period=balanceWindow();var points=period.points();FestiveUi.panel(g,x,y,w,h,0x564578);FestiveUi.textFit(g,"BALANCE HISTORY · "+balanceDays+"D",x+7,y+7,w-14,MUTED,.7f,true);
         if(points.isEmpty()){FestiveUi.textFit(g,"No saved readings in this range",x+7,y+23,w-14,MUTED,.8f,false);return;}
-        int left=x+8,right=x+w-8,top=y+25,bottom=y+h-8;for(int i=1;i<4;i++){int gy=top+(bottom-top)*i/4;g.fill(left,gy,right,gy+1,0x263E4A65);}
+        int left=x+8,right=x+w-8,top=y+25,bottom=y+h-8;balancePlot=new BalanceHover.Plot(left,top,right,bottom);balanceHover=BalanceHover.nearest(period,balancePlot,mx,my).orElse(null);for(int i=1;i<4;i++){int gy=top+(bottom-top)*i/4;g.fill(left,gy,right,gy+1,0x263E4A65);}
         double min=points.stream().mapToLong(dev.dsmp.economy.core.Ledger.Point::cents).min().orElse(0),max=points.stream().mapToLong(dev.dsmp.economy.core.Ledger.Point::cents).max().orElse(0);
         int color=period.change().isPresent()&&period.change().getAsLong()<0?RED:GREEN;
         int first=(int)Math.round(period.position(points.getFirst().time())*(right-left-1)),last=(int)Math.round(period.position(points.getLast().time())*(right-left-1));
-        if(points.size()==1||first==last){int gy=bottom-(int)Math.round((max==min?.5:(points.getLast().cents()-min)/(max-min))*Math.max(1,bottom-top));g.fill(left+last-1,gy-1,left+last+2,gy+2,color);return;}
+        if(points.size()==1||first==last){int gy=bottom-(int)Math.round((max==min?.5:(points.getLast().cents()-min)/(max-min))*Math.max(1,bottom-top));g.fill(left+last-1,gy-1,left+last+2,gy+2,color);balanceMarker(g,min,max);return;}
         int segment=0,previous=-1;
         for(int px=first;px<=last;px++){double fractionX=px/(double)Math.max(1,right-left-1);while(segment+1<points.size()-1&&period.position(points.get(segment+1).time())<fractionX)segment++;var a=points.get(segment);var b=points.get(segment+1);double ax=period.position(a.time()),bx=period.position(b.time()),t=bx==ax?1:Math.clamp((fractionX-ax)/(bx-ax),0,1),value=(double)a.cents()+((double)b.cents()-a.cents())*t;double fraction=max==min?.5:(value-min)/(max-min);int gy=bottom-(int)Math.round(fraction*Math.max(1,bottom-top));g.fill(left+px,gy,left+px+1,bottom,0x32000000|color&0xFFFFFF);g.fill(left+px,previous<0?gy:Math.min(previous,gy),left+px+1,(previous<0?gy:Math.max(previous,gy))+1,color);previous=gy;}
+        balanceMarker(g,min,max);
+    }
+    private void balanceMarker(net.minecraft.client.gui.GuiGraphicsExtractor g,double min,double max){
+        if(balanceHover==null)return;
+        int x=balanceHover.x(),y=balancePlot.bottom()-(int)Math.round((max==min?.5:((double)balanceHover.point().cents()-min)/(max-min))*Math.max(1,balancePlot.bottom()-balancePlot.top()));
+        g.fill(x,balancePlot.top(),x+1,balancePlot.bottom()+1,0x99C7B7FF);
+        UiSurfaces.fill(g,x-3,y-3,7,7,0xFF111827);UiSurfaces.fill(g,x-2,y-2,5,5,WHITE);
+    }
+    private void balanceTooltip(net.minecraft.client.gui.GuiGraphicsExtractor g,MenuLayout.Dashboard d,int mx,int my,float slide){
+        var point=balanceHover.point();String amount=Money.full(point.cents(),false),time=BALANCE_TIME.format(Instant.ofEpochMilli(point.time()).atZone(ZoneId.systemDefault()));
+        String label=point.time()<balanceWindow().from()?"Opening reading · before range":"Saved balance reading";
+        float scale=dev.dsmp.economy.design.DesignAccess.scale();
+        int wanted=(int)Math.ceil(Math.max(MenuText.width(amount,true)*.88f,Math.max(MenuText.width(time,false)*.7f,MenuText.width(label,false)*.64f))*scale)+20;
+        balanceHoverBox=BalanceHover.tooltip(mx,my,wanted,56,(int)Math.ceil(d.left()-slide),d.bodyTop()+2,(int)Math.floor(width-8-slide),height-29);
+        var b=balanceHoverBox;UiSurfaces.shadow(g,b.x(),b.y(),b.width(),b.height());UiSurfaces.card(g,b.x(),b.y(),b.width(),b.height(),0xFC101827);UiSurfaces.cardOutline(g,b.x(),b.y(),b.width(),b.height(),0xBFAE97EE);
+        int room=b.width()-18;
+        FestiveUi.textFit(g,amount,b.x()+9,b.y()+8,(int)(room/scale),WHITE,.88f,true);
+        FestiveUi.textFit(g,time,b.x()+9,b.y()+25,(int)(room/scale),0xFFD3E2F1,.7f,false);
+        FestiveUi.textFit(g,label,b.x()+9,b.y()+40,(int)(room/scale),0xFFB9ACC9,.64f,false);
     }
     @Override public void onClose(){if(panel!=null){panel.onClose();return;}commitDraft();if(mod.saveConfig())MenuNavigation.open(null);else notice="Could not save. Retry Save or use Cancel.";}
     private void cancel(){discardPanel();mod.config=settings.cancel();MenuNavigation.open(null);}
