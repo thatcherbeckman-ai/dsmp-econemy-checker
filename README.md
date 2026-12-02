@@ -1,5 +1,15 @@
 # thatchacats econemy checker — Fabric 26.3 and 1.21.11
 
+Version **0.23.10** lets you **reopen existing saved sessions** and review their details with your own balance graph.
+
+- Open **O → Moderator log**, choose an entry with **Open**, then click **View session**. **Back to sessions** returns to the same archive and selection.
+- Review the saved username, start/end time, duration, state, category and notes. Long notes scroll with the mouse wheel.
+- **Your saved balance** shows actual retained wallet readings during that session. Hover over the plot to see the exact saved balance and its original timestamp. Stopped sessions exclude readings after their end; an earlier opening reading keeps its original timestamp and label.
+- Graphs use the existing account/server wallet history. Existing entries need no migration. Missing, partial or opening-only history is labeled clearly; readings that were never saved or have expired from wallet retention cannot be reconstructed.
+- The review is read-only. Session files, notes, timers and existing wallet records retain their current format. Notes remain in the moderator archive and graph readings remain in the existing wallet-history store. Reopening a session after restarting uses those saved records.
+
+[Saved session review](downloads/preview-0.23.10-session-review.png) — offline sample notes and own-wallet readings.
+
 Version **0.23.9** adds an optional **Spotify lyrics overlay** in **O → Spotify → Lyrics**.
 
 - First use your existing **Desktop app** or **Account (advanced)** Spotify reader. In **Lyrics → Display**, turn **Lyrics: on**, then **Done**. Lyrics are off by default and have their own preferences.
@@ -297,7 +307,7 @@ All existing tracking/configuration paths and features remain compatible. The Mi
 
 | Minecraft | JAR | Java | Fabric Loader |
 | --- | --- | --- | --- |
-| **26.3** | [0.23.9 download](downloads/economy-tracker-0.23.9-mc26.3.jar) | **25** | **0.20.1+** |
+| **26.3** | [0.23.10 download](downloads/economy-tracker-0.23.10-mc26.3.jar) | **25** | **0.20.1+** |
 | **1.21.11** | [0.11.0 download](downloads/economy-tracker-0.11.0-mc1.21.11.jar) | 21 | 0.18.4+ |
 
 Install **Fabric API for the same Minecraft version**. The 26.3 build was compiled against Fabric API **0.166.2+26.3**. Replace the old Economy Tracker JAR; keep one build installed. Minecraft's official release name is **26.3**, not `1.26.3`.
@@ -516,3 +526,5 @@ The 0.23.7 suite passes **292 tests** against sources and the packaged JAR. New 
 The 0.23.8 suite passes **298 tests** against sources and the packaged JAR. Hover checks cover nearest actual readings, latest-on-tie selection, exact long currency values, all four ranges, original opening timestamps, empty/single/flat histories, invalid/outside pointers and tooltip edge bounds. Native Minecraft verification passes **99 own-wallet hover checks**, covering all four ranges at four viewport sizes and three text scales, actual scaled mouse routing, complete saved amounts/timestamps, bounded tooltips, opening readings, singleton/empty charts, cleared hover on navigation and unchanged wallet records. The native profile uses synthetic own-wallet readings. Wallet capture/storage, payment transport/confirmation and existing financial logic are byte-identical to 0.23.7; only the Overview rendering and new read-only hover helper change.
 
 The 0.23.9 suite passes **312 tests** against sources and the packaged JAR. Lyrics checks cover LRC timestamps/offsets/multiple tags and exact boundaries, immutable bounded text, pauses and missing timing, API metadata matching and public URL encoding, malformed/oversize/missing/rate-limited responses, provider cooldowns across songs and Retry, off-by-default behavior, background-only lookup, positive/negative caching, stale-result and disabled-result rejection, preference bounds/save/reload/symlink preservation, and anchored/exact placement bounds. Native verification passes **84 layouts** across four sizes and three text scales for Spotify's existing tabs, all three lyrics settings tabs and the placement canvas. Checks include labels/overlap, nested navigation, previews, drag/pixel/Shift/wheel movement, draft Apply versus persisted Done, reload, Cancel/Esc and unchanged economy records. Tests use original sample text; this Cloud environment blocks LRCLIB, and live lyric availability and Spotify/Windows playback have not been verified here. Existing balance history, economy records, payment confirmation/transport, Spotify OAuth/API/reader code and other menus remain byte-identical to 0.23.8; only the Spotify menu/HUD/shutdown integration and new optional lyrics classes change.
+
+The 0.23.10 suite passes **318 tests** against sources and the packaged JAR. Session wallet-window checks cover inclusive start/end boundaries, exclusion of later readings, preserved opening timestamps, partial/missing/opening-only coverage, sorting/duplicate timestamps, immutable exact saved values, hover ties/bounds, zero-duration ranges and stopped-range stability. Native verification passes **24 archive/review layouts** across four sizes and three text scales, including Open/View/Back routing inside the dashboard, stopped-range accuracy, actual embedded hover coordinates and tooltip bounds, long-note wheel scrolling, reopen after saved-file reload, account-scope clearing and unchanged session/wallet records. Test data consists of offline moderator notes and own-wallet samples. Moderator models/services/storage, wallet capture/storage, payment and player-result logic, Spotify/lyrics and other features remain byte-identical to 0.23.9; only the archive's review button, review footer routing and new read-only review/chart helpers change.
