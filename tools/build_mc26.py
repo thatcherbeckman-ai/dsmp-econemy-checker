@@ -6,7 +6,7 @@ from prepare_mc26 import prepare
 ROOT=Path(__file__).resolve().parents[1];CACHE=prepare();BUILD=ROOT/'build/mc26';BUILD.mkdir(parents=True,exist_ok=True)
 BASE=ROOT/'downloads/economy-tracker-0.11.0-mc1.21.11.jar'
 assert hashlib.sha256(BASE.read_bytes()).hexdigest()=='c97b77a6ef9711caeb5faf9e5fa857f63935cadf249f892ebb9e755dc02a6f6c'
-VERSION='0.23.10'
+VERSION='0.23.11'
 jdk=os.environ.get('ECONOMY_JAVA25') or os.environ.get('JAVA_HOME')
 prepared=ROOT.parent/'.tools/economy-jdk25-path.txt'
 if not jdk and prepared.exists():jdk=prepared.read_text().strip()
@@ -42,7 +42,7 @@ with zipfile.ZipFile(BASE) as original,zipfile.ZipFile(output,'w',zipfile.ZIP_DE
         data=updated.pop(name,raw)
         if name=='fabric.mod.json':
             info=json.loads(data);info['version']=VERSION;info['name']='thatchacats econemy checker';info['description']='Client-side economy tracking, editable HUD, styled text and auction holograms for Minecraft 26.3.'
-            info['mixins']=['economy-tracker-inventory.mixins.json']
+            info.pop('mixins',None)
             info['depends'].update({'fabricloader':'>=0.20.1','minecraft':'~26.3','java':'>=25','fabric-api':'>=0.166.2'})
             data=(json.dumps(info,indent=2)+'\n').encode()
         target.writestr(name,data)
@@ -50,12 +50,18 @@ with zipfile.ZipFile(BASE) as original,zipfile.ZipFile(output,'w',zipfile.ZIP_DE
 with zipfile.ZipFile(output) as archive:
     assert archive.testzip() is None and len(archive.namelist())==len(set(archive.namelist()))
     assert archive.read('economy-tracker.accesswidener').startswith(b'accessWidener v2 official\n')
+    removed=('dev/dsmp/economy/payguard/PayGuard','dev/dsmp/economy/payguard/PayRequest','dev/dsmp/economy/payguard/PaymentGate','dev/dsmp/economy/ui/PayConfirmationScreen','dev/dsmp/economy/ui/InventoryThemesScreen','dev/dsmp/economy/inventory/InventoryThemes','dev/dsmp/economy/inventory/InventoryThemeStore','dev/dsmp/economy/inventory/InventoryPainter','dev/dsmp/economy/mixin/InventoryScreenThemeMixin')
+    assert 'economy-tracker-inventory.mixins.json' not in archive.namelist()
+    assert 'mixins' not in json.loads(archive.read('fabric.mod.json'))
+    assert not any(n.startswith(removed) for n in archive.namelist())
     for name in archive.namelist():
         assert not name.startswith(('net/','org/','com/','tools/','dev/dsmp/economy/probe/')),name
         if name.endswith('.class'):
             data=archive.read(name);assert b'net/minecraft/class_' not in data,name
             assert b'sendChat' not in data and b'sendUnattendedCommand' not in data,name
-            if name!='dev/dsmp/economy/payguard/PayGuard.class':assert b'sendCommand' not in data,name
+            assert b'sendCommand' not in data and b'ALLOW_COMMAND' not in data,name
+            # The unchanged avatar helper only calls vanilla's static player-preview renderer.
+            if b'net/minecraft/client/gui/screens/inventory/InventoryScreen' in data:assert name=='dev/dsmp/economy/ui/GuiEntities.class' and b'extractEntityInInventoryFollowsMouse' in data,name
 # Exercise the packaged deliverable; shared business/data classes remain byte-for-byte identical.
 actual_cp=os.pathsep.join([str(tests),str(output),classpath.replace(str(BASE)+os.pathsep,'')])
 subprocess.run([java,'-jar',str(junit),'execute','--class-path',actual_cp,'--scan-classpath',str(tests),'--fail-if-no-tests','--details','summary','--reports-dir',str(BUILD/'packaged-test-results')],check=True)

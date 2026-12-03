@@ -74,12 +74,10 @@ AuctionAction {
     public String status = "Configure server message patterns, or record manually";
 
     public void onInitializeClient() {
-        dev.dsmp.economy.payguard.PayGuard.initialize();
         dev.dsmp.economy.moderation.ModeratorSessions.initialize();
         dev.dsmp.economy.privacy.TrackingControls.initialize();
         this.reloadConfig();
         dev.dsmp.economy.spotify.Spotify.initialize();
-        dev.dsmp.economy.inventory.InventoryThemes.initialize();
         dev.dsmp.economy.menubackground.MenuBackgrounds.initialize();
         dev.dsmp.economy.design.DesignManager.initialize(this);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> this.openLedger(client));

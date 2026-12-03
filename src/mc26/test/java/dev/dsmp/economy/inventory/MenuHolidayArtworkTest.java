@@ -1,34 +1,13 @@
 package dev.dsmp.economy.inventory;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import java.nio.file.*;
-import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.*;
 
-class InventoryThemesTest {
-    @Test void absentSettingsKeepVanillaAndAllPreferencesRoundTrip(@TempDir Path dir)throws Exception{
-        var store=new InventoryThemeStore(dir.resolve("inventory-themes.json"));assertEquals(InventoryOptions.defaults(),store.load());
-        var preferences=new InventoryOptions(InventoryTheme.HALLOWEEN,false,175,2);store.save(preferences);assertEquals(preferences,store.load());
-        assertEquals(1,Files.list(dir).count());
-    }
+class MenuHolidayArtworkTest {
     @Test void immutableDraftAndBoundsKeepCancelAndCorruptValuesSafe(){
         var original=InventoryOptions.defaults();var draft=original.theme(InventoryTheme.CHRISTMAS).animations(false).speed(300).intensity(2);
         assertEquals(InventoryTheme.VANILLA,original.theme());assertTrue(original.animations());assertEquals(200,draft.speed());assertEquals(25,draft.speed(-100).speed());
         assertThrows(IllegalArgumentException.class,()->new InventoryOptions(null,true,100,1));assertThrows(IllegalArgumentException.class,()->new InventoryOptions(InventoryTheme.WINTER,true,0,1));assertThrows(IllegalArgumentException.class,()->original.intensity(3));
-    }
-    @Test void brokenAndOversizedFilesAreRetained(@TempDir Path dir)throws Exception{
-        Path file=dir.resolve("inventory-themes.json");var store=new InventoryThemeStore(file);
-        for(String bad:new String[]{"null","{broken","{\"theme\":\"UNKNOWN\",\"speed\":100,\"intensity\":1}"," ".repeat(17000)}){Files.writeString(file,bad);assertThrows(IOException.class,store::load);assertEquals(bad,Files.readString(file));}
-    }
-    @Test void themeSavesDoNotChangeOtherSettingsAndFailedSaveKeepsPreviousFile(@TempDir Path dir)throws Exception{
-        Path other=dir.resolve("config.json");Files.writeString(other,"existing settings");Path file=dir.resolve("inventory-themes.json");var store=new InventoryThemeStore(file);
-        store.save(InventoryOptions.defaults());String before=Files.readString(file);assertThrows(IllegalArgumentException.class,()->store.save(null));assertEquals(before,Files.readString(file));assertEquals("existing settings",Files.readString(other));
-        Path blocked=dir.resolve("blocked");Files.writeString(blocked,"not a directory");assertThrows(IOException.class,()->new InventoryThemeStore(blocked.resolve("prefs.json")).save(InventoryOptions.defaults()));assertEquals("not a directory",Files.readString(blocked));
-    }
-    @Test void symbolicLinksAreRejectedWithoutChangingTheirTarget(@TempDir Path dir)throws Exception{
-        Path target=dir.resolve("original.json"),link=dir.resolve("inventory-themes.json");Files.writeString(target,"retained");Files.createSymbolicLink(link,target);
-        var store=new InventoryThemeStore(link);assertThrows(IOException.class,store::load);assertThrows(IOException.class,()->store.save(InventoryOptions.defaults()));assertEquals("retained",Files.readString(target));
     }
     @Test void holidayArtworkIsDistinctBoundedAndAffordable(){
         var unique=new java.util.HashSet<Object>();

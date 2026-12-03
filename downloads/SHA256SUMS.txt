@@ -25,6 +25,7 @@ a1d073eb4f51eaa5eba7a02c5f0a0bbdcc4aff11cfea9ba202c9bd8ea45d4ee7  economy-tracke
 bec179edb9889cb902005410926f11e47afbffb70a88a062fa80e0b9d5059fc1  economy-tracker-0.23.0-mc26.3.jar
 d4272f05c7f4c48ace0b7d1b5ec0c7b340eb08181979eb18b5510fc9ab260373  economy-tracker-0.23.1-mc26.3.jar
 74edd07b0a42a33d8939fb1e8103656c159662c0aa8864cb177f45ab645129f3  economy-tracker-0.23.10-mc26.3.jar
+771e95cce0113e497b2dd1652f0ac4c902635b46dc6abb6798be48227f78e6fb  economy-tracker-0.23.11-mc26.3.jar
 e75c395a8a070ca127ee0ccfd8f6465b6f274437c1fc64406de4ecd27f851e8a  economy-tracker-0.23.2-mc26.3.jar
 ae496729b9f93f84a5e2f1523bb5622089d1943ea8925d181d585fbb8cdad835  economy-tracker-0.23.3-mc26.3.jar
 d7d2a83e48a28222e10c916428246659f10694a4efcb2707ef3eeadcff2d4b47  economy-tracker-0.23.4-mc26.3.jar
@@ -49,7 +50,7 @@ a2ca79ff5124bc1bfe08dafbb8ba6afd11bb5dc9e6269e7089b8be6347083de7  economy-tracke
 5e53ce46269dc5347a70457fcc060ca2fdcc0f1cb02182aa1d6e791fc1896417  economy-tracker-0.8.0-mc1.21.11.jar
 6447e1a2ae3da343a15b80e4f4221d5c82c6b009d1c3ad57fa5b1bc7d7a125c7  economy-tracker-0.9.0-mc1.21.11.jar
 c97b77a6ef9711caeb5faf9e5fa857f63935cadf249f892ebb9e755dc02a6f6c  economy-tracker-1.21.11.jar
-74edd07b0a42a33d8939fb1e8103656c159662c0aa8864cb177f45ab645129f3  economy-tracker-26.3.jar
+771e95cce0113e497b2dd1652f0ac4c902635b46dc6abb6798be48227f78e6fb  economy-tracker-26.3.jar
 be9952e61f25f97c0f87ae5954b0e4597cde5f84e766dadae9dc27855b7a235e  preview-0.11.0-text-lines.png
 9dfe17c96d0cd436ee912de89b7288e054c33881ae8d5acc0dcbfe2b033656c1  preview-0.12.1-settings.png
 6f65bdadd7bd304cb478b4900b92bb3749e0411ae12ad93c518fec2e26981e3b  preview-0.13.0-inventory-themes.png
@@ -88,6 +89,7 @@ e9e79cfa68fa8e83c503b80c9b99628cf3ec2884cf0d5b3296c4e9a52ebab434  preview-0.22.0
 f00af43420229c977b7f1925670419d06a8b4cdef93aeb6d4d724037e09a3419  preview-0.23.1-player-chart.png
 2152f162c22797c7413ed876f19df07b1b3ca07807aac0873f88729b9350a7e7  preview-0.23.1-players.png
 bceccd29a87faf630404bcd5ae628dbb87b59ce134cd222c7d10d7e2fee9e534  preview-0.23.10-session-review.png
+b7616d5324f7812e2d36d7eba2ef0916dc08d1d6c432e2994953986e469382ec  preview-0.23.11-menu.png
 68954a16e64e371de54a83d00389faba6d2ce4004bc311f706588d3bf3ecb06b  preview-0.23.2-payment-locked.png
 81c4da125a205b89b79cfabdace63139b38dedf67f2bbf5fe452e82d700fd5ed  preview-0.23.2-payment-ready.png
 0d0eb24ecd0495fcff0f44fe43ef8dd8e694ad0a1807463866e4584b02146314  preview-0.23.3-tax-locked.png
